@@ -305,9 +305,17 @@ function injectFontStyle(context, preset, seen) {
     // pre/code explicitly excluded — placed LAST to always win cascade
     style.textContent = `
       * { font-family: '${preset.family}', sans-serif; }
-      pre, code, pre *, code * { font-family: monospace !important; }
       mat-icon, mat-icon * { font-family: unset; }
       .conversation-title { font-family: '${preset.family}', sans-serif; }
+      mat-nav-list .mdc-list-item__primary-text,
+      mat-nav-list .mdc-list-item__primary-text * {
+        font-family: '${preset.family}', sans-serif !important;
+      }
+      h1, h2, h3, h4, h5, h6,
+      h1 *, h2 *, h3 *, h4 *, h5 *, h6 * {
+        font-family: '${preset.family}', sans-serif !important;
+      }
+      pre, code, pre *, code * { font-family: monospace !important; }
     `;
     (context.head || context.documentElement || context).appendChild(style);
   }
