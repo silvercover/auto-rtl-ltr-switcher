@@ -34,8 +34,10 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
       const domain = new URL(url).hostname;
       chrome.storage.local.get(['fontSettings', 'disabledSites'], (result) => {
         if ((result.disabledSites || {})[domain]) return;
-        if ((result.fontSettings || {})[domain]?.fontEnabled) {
-          chrome.tabs.sendMessage(tabId, { action: 'toggleFont' });
+        const saved = (result.fontSettings || {})[domain];
+        const font = saved?.activeFont || (saved?.fontEnabled ? 'vazirmatn' : null);
+        if (font === 'vazirmatn' || font === 'estedad') {
+          chrome.tabs.sendMessage(tabId, { action: 'applyFont', font });
         }
       });
     } catch (e) {

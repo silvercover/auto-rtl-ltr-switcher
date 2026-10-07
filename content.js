@@ -21,11 +21,12 @@ function injectRTLProtectionStyles() {
     body[dir="rtl"] h1, body[dir="rtl"] h2, body[dir="rtl"] h3,
     body[dir="rtl"] h4, body[dir="rtl"] h5, body[dir="rtl"] h6,
     body[dir="rtl"] li, body[dir="rtl"] ul, body[dir="rtl"] ol,
-    body[dir="rtl"] td, body[dir="rtl"] th,
+    body[dir="rtl"] td, body[dir="rtl"] th, body[dir="rtl"] span,
     body[dir="rtl"] dt, body[dir="rtl"] dd,
     body[dir="rtl"] blockquote, body[dir="rtl"] figcaption,
     body[dir="rtl"] label, body[dir="rtl"] a {
       text-align: right !important;
+      direction: rtl !important;  
     }
 
     /* ── Rule 3: protect pre/code — LAST, always wins everything above ── */
@@ -43,6 +44,46 @@ function injectRTLProtectionStyles() {
 
 
 injectRTLProtectionStyles();
+
+function injectAutoDirectionStyles() {
+  if (document.getElementById('auto-rtl-input-style')) return;
+  const style = document.createElement('style');
+  style.id = 'auto-rtl-input-style';
+  // !important beats dir="auto" / dir="ltr" that ProseMirror puts on inner blocks.
+  // The attribute lives on the editing host, so recreated paragraphs pick it up
+  // without writing inline styles into the editor on every keystroke.
+  style.textContent = `
+    [data-auto-dir="rtl"] {
+      direction: rtl !important;
+      text-align: right !important;
+      unicode-bidi: isolate !important;
+    }
+    [data-auto-dir="ltr"] {
+      direction: ltr !important;
+      text-align: left !important;
+      unicode-bidi: isolate !important;
+    }
+    [data-auto-dir="rtl"] :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote) {
+      direction: rtl !important;
+      text-align: right !important;
+      unicode-bidi: isolate !important;
+    }
+    [data-auto-dir="ltr"] :is(p, div, li, h1, h2, h3, h4, h5, h6, blockquote) {
+      direction: ltr !important;
+      text-align: left !important;
+      unicode-bidi: isolate !important;
+    }
+    [data-auto-dir] :is(pre, code),
+    [data-auto-dir] :is(pre, code) * {
+      direction: ltr !important;
+      text-align: left !important;
+      unicode-bidi: isolate !important;
+    }
+  `;
+  (document.head || document.documentElement).appendChild(style);
+}
+
+injectAutoDirectionStyles();
 
 // ─────────────────────────────────────────────────────────────
 // FEATURE 4 — Site disable/enable
@@ -87,50 +128,57 @@ const RTL_REGEX = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\
 // ─────────────────────────────────────────────────────────────
 // Auto direction for inputs
 //
-// FIX 1: element.textContent instead of element.innerText
-//        innerText forces layout reflow — textContent does not.
-// FIX 2: only sample first 200 chars for RTL detection.
-//        No need to scan 10,000 chars of conversation history.
+// Only the editing host is bound (textarea, input, or the element
+// that itself has contenteditable). Descendants inside ProseMirror /
+// React editors are ignored — tagging them retriggers the editor.
+// Direction is written only when it actually flips.
 // ─────────────────────────────────────────────────────────────
+const EDITABLE_SELECTOR = 'textarea, input, [contenteditable="true"], [contenteditable="plaintext-only"], [contenteditable=""]';
+const boundEditors = new WeakSet();
+const lastEditorDir = new WeakMap();
+
+function isEditingHost(node) {
+  if (!(node instanceof Element)) return false;
+  if (node.matches('textarea, input')) return node.type !== 'password';
+  const ce = node.getAttribute('contenteditable');
+  return ce === 'true' || ce === 'plaintext-only' || ce === '';
+}
+
+function isEditorInternalNode(node) {
+  return node instanceof Element && !isEditingHost(node) && node.isContentEditable;
+}
+
 function applyAutoDirection(element) {
   if (isSiteDisabled) return;
-  if (element.type === 'password') return;
-  if (element.hasAttribute('data-rtl-listener')) return;
-  element.setAttribute('data-rtl-listener', 'true');
+  if (!isEditingHost(element)) return;
+  if (boundEditors.has(element)) return;
+  boundEditors.add(element);
 
   element.addEventListener('input', () => {
     if (isSiteDisabled) return;
 
-    // FIX: textContent has zero reflow cost; slice limits scan work
+    // textContent has no reflow cost; slice limits scan work.
+    // Any Persian/Arabic letter switches the whole field to RTL, even when
+    // the line started with a Latin word. ChatGPT and Claude otherwise keep
+    // the inner block LTR because the first strong character is Latin.
     const text = (element.value || element.textContent || '').slice(0, 200);
     const isRTL = RTL_REGEX.test(text);
-
-    element.style.direction = isRTL ? 'rtl' : 'ltr';
-    element.style.textAlign = isRTL ? 'right' : 'left';
-    element.style.unicodeBidi = isRTL ? 'embed' : 'normal';
-
-    if (element.isContentEditable) {
-      element.querySelectorAll('p').forEach(p => {
-        p.style.direction = isRTL ? 'rtl' : 'ltr';
-        p.style.textAlign = isRTL ? 'right' : 'left';
-        p.style.unicodeBidi = isRTL ? 'embed' : 'normal';
-      });
-    }
+    if (lastEditorDir.get(element) === isRTL) return;
+    lastEditorDir.set(element, isRTL);
+    element.setAttribute('data-auto-dir', isRTL ? 'rtl' : 'ltr');
   });
 }
 
 function initializeAutoDirection() {
-  document.querySelectorAll('textarea, input, [contenteditable="true"]')
-    .forEach(applyAutoDirection);
+  document.querySelectorAll(EDITABLE_SELECTOR).forEach(applyAutoDirection);
 }
 
 // ─────────────────────────────────────────────────────────────
 // MutationObserver — debounced
 //
-// FIX: ChatGPT (React) fires dozens of DOM mutations per keystroke.
-// Without debounce, observer ran synchronously on every mutation,
-// stacking up and freezing the main thread.
-// Solution: collect added nodes, then process them once after 150ms idle.
+// ChatGPT (React / ProseMirror) fires dozens of DOM mutations per
+// keystroke and per streamed token. Nodes created inside an editor
+// are skipped so the editor is not forced to rebuild them.
 // ─────────────────────────────────────────────────────────────
 let observerTimer = null;
 const pendingNodes = new Set();
@@ -141,11 +189,9 @@ function processPendingNodes() {
     return;
   }
   for (const node of pendingNodes) {
-    if (node.matches?.('textarea, input') || node.isContentEditable) {
-      applyAutoDirection(node);
-    }
-    node.querySelectorAll?.('textarea, input, [contenteditable="true"]')
-      .forEach(applyAutoDirection);
+    if (!(node instanceof Element) || isEditorInternalNode(node)) continue;
+    if (isEditingHost(node)) applyAutoDirection(node);
+    node.querySelectorAll(EDITABLE_SELECTOR).forEach(applyAutoDirection);
   }
   pendingNodes.clear();
 }
@@ -155,9 +201,12 @@ const observer = new MutationObserver((mutations) => {
 
   for (const mutation of mutations) {
     for (const node of mutation.addedNodes) {
-      if (node.nodeType === 1) pendingNodes.add(node);
+      if (node.nodeType !== 1 || isEditorInternalNode(node)) continue;
+      pendingNodes.add(node);
     }
   }
+
+  if (pendingNodes.size === 0) return;
 
   // Debounce: wait until DOM settles before processing
   clearTimeout(observerTimer);
@@ -172,16 +221,46 @@ const observer = new MutationObserver((mutations) => {
 // reduces CPU on heavy SPAs (Gmail, Notion) where TreeWalker would
 // otherwise re-visit the same shadow trees repeatedly.
 // ─────────────────────────────────────────────────────────────
-let fontToggled = false;
-let visitedContexts = new WeakSet();
+const FONT_PRESETS = {
+  vazirmatn: {
+    family: 'Vazirmatn',
+    file: 'fonts/Vazirmatn[wght].woff2',
+    faceId: 'vazirmatn-font-face',
+    styleId: 'vazirmatn-global-style',
+  },
+  estedad: {
+    family: 'Estedad',
+    file: 'fonts/Estedad[wght].woff2',
+    faceId: 'estedad-font-face',
+    styleId: 'estedad-global-style',
+  },
+};
 
-function saveFontSetting(enabled) {
+let activeFont = null; // 'vazirmatn' | 'estedad' | null
+
+function readSavedFont(entry) {
+  if (!entry) return null;
+  if (entry.activeFont === 'vazirmatn' || entry.activeFont === 'estedad') return entry.activeFont;
+  // Older builds stored only { fontEnabled: true } for Vazirmatn.
+  if (entry.fontEnabled) return 'vazirmatn';
+  return null;
+}
+
+function saveFontSetting(fontKey) {
   const domain = getCurrentDomain();
   chrome.storage.local.get(['fontSettings'], (result) => {
     const fontSettings = result.fontSettings || {};
-    fontSettings[domain] = { fontEnabled: enabled };
+    fontSettings[domain] = {
+      activeFont: fontKey,
+      fontEnabled: fontKey === 'vazirmatn',
+    };
     chrome.storage.local.set({ fontSettings });
-    chrome.runtime.sendMessage({ action: 'fontStateChanged', domain, enabled });
+    chrome.runtime.sendMessage({
+      action: 'fontStateChanged',
+      domain,
+      enabled: !!fontKey,
+      font: fontKey,
+    });
   });
 }
 
@@ -190,19 +269,24 @@ function loadFontSetting() {
   const domain = getCurrentDomain();
   chrome.storage.local.get(['fontSettings'], (result) => {
     const fontSettings = result.fontSettings || {};
-    if (fontSettings[domain]?.fontEnabled) {
-      loadVazirmatnFont();
-      visitedContexts = new WeakSet(); // reset for fresh traversal
-      injectFontStyle(document);
-      fontToggled = true;
-    }
+    const fontKey = readSavedFont(fontSettings[domain]);
+    if (fontKey) applyFont(fontKey);
   });
 }
 
-function injectFontStyle(context) {
-  if (!context) return;
-  if (visitedContexts.has(context)) return;
-  visitedContexts.add(context);
+function scheduleIdle(callback) {
+  // TreeWalker runs async so it never blocks the main thread.
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(callback, { timeout: 2000 });
+  } else {
+    setTimeout(callback, 100);
+  }
+}
+
+function injectFontStyle(context, preset, seen) {
+  if (!context || !preset) return;
+  if (seen.has(context)) return;
+  seen.add(context);
 
   let createElement;
   if (typeof context.createElement === 'function') {
@@ -212,52 +296,43 @@ function injectFontStyle(context) {
   } else return;
 
   const existingStyle =
-    context.getElementById?.('vazirmatn-global-style') ||
-    context.querySelector?.('#vazirmatn-global-style');
+    context.getElementById?.(preset.styleId) ||
+    context.querySelector?.('#' + preset.styleId);
 
   if (!existingStyle) {
     const style = createElement('style');
-    style.id = 'vazirmatn-global-style';
-    // FIX 1: pre/code explicitly excluded — placed LAST to always win cascade
+    style.id = preset.styleId;
+    // pre/code explicitly excluded — placed LAST to always win cascade
     style.textContent = `
-      * { font-family: 'Vazirmatn', sans-serif; }
+      * { font-family: '${preset.family}', sans-serif; }
       pre, code, pre *, code * { font-family: monospace !important; }
       mat-icon, mat-icon * { font-family: unset; }
-      .conversation-title { font-family: 'Vazirmatn', sans-serif; }
+      .conversation-title { font-family: '${preset.family}', sans-serif; }
     `;
     (context.head || context.documentElement || context).appendChild(style);
   }
 
-  // FIX 2: TreeWalker runs async via requestIdleCallback so it never
-  // blocks the main thread. Falls back to setTimeout on browsers
-  // that don't support requestIdleCallback (shouldn't happen in Chrome).
-  const idle = typeof requestIdleCallback === 'function'
-    ? (cb) => requestIdleCallback(cb, { timeout: 2000 })
-    : (cb) => setTimeout(cb, 100);
-
   if (context.body) {
-    idle(() => {
+    scheduleIdle(() => {
       try {
         const walker = context.createTreeWalker(
           context.body, NodeFilter.SHOW_ELEMENT, null, false
         );
         while (walker.nextNode()) {
           const sr = walker.currentNode.shadowRoot;
-          if (sr && !visitedContexts.has(sr)) {
-            injectFontStyle(sr);
-          }
+          if (sr && !seen.has(sr)) injectFontStyle(sr, preset, seen);
         }
       } catch (e) { /* detached document */ }
     });
   }
 
   if (typeof context.getElementsByTagName === 'function') {
-    idle(() => {
+    scheduleIdle(() => {
       try {
         for (const iframe of context.getElementsByTagName('iframe')) {
           try {
             const doc = iframe.contentDocument;
-            if (doc && !visitedContexts.has(doc)) injectFontStyle(doc);
+            if (doc && !seen.has(doc)) injectFontStyle(doc, preset, seen);
           } catch (e) { /* cross-origin */ }
         }
       } catch (e) { /* detached document */ }
@@ -265,46 +340,37 @@ function injectFontStyle(context) {
   }
 }
 
-function removeFontStyle(context) {
-  if (!context) return;
-  if (visitedContexts.has(context)) return;
-  visitedContexts.add(context);
-
-  // Remove font-face declaration (only lives on main document)
-  document.getElementById('vazirmatn-font-face')?.remove();
+function removeFontStyle(context, preset, seen) {
+  if (!context || !preset) return;
+  if (seen.has(context)) return;
+  seen.add(context);
 
   const style =
-    context.getElementById?.('vazirmatn-global-style') ||
-    context.querySelector?.('#vazirmatn-global-style');
+    context.getElementById?.(preset.styleId) ||
+    context.querySelector?.('#' + preset.styleId);
   style?.remove();
 
-  const idle = typeof requestIdleCallback === 'function'
-    ? (cb) => requestIdleCallback(cb, { timeout: 2000 })
-    : (cb) => setTimeout(cb, 100);
-
   if (context.body) {
-    idle(() => {
+    scheduleIdle(() => {
       try {
         const walker = context.createTreeWalker(
           context.body, NodeFilter.SHOW_ELEMENT, null, false
         );
         while (walker.nextNode()) {
           const sr = walker.currentNode.shadowRoot;
-          if (sr && !visitedContexts.has(sr)) {
-            removeFontStyle(sr);
-          }
+          if (sr && !seen.has(sr)) removeFontStyle(sr, preset, seen);
         }
       } catch (e) { /* detached document */ }
     });
   }
 
   if (typeof context.getElementsByTagName === 'function') {
-    idle(() => {
+    scheduleIdle(() => {
       try {
         for (const iframe of context.getElementsByTagName('iframe')) {
           try {
             const doc = iframe.contentDocument;
-            if (doc && !visitedContexts.has(doc)) removeFontStyle(doc);
+            if (doc && !seen.has(doc)) removeFontStyle(doc, preset, seen);
           } catch (e) { /* cross-origin */ }
         }
       } catch (e) { /* detached document */ }
@@ -312,19 +378,16 @@ function removeFontStyle(context) {
   }
 }
 
+function loadFontFace(preset) {
+  if (document.getElementById(preset.faceId)) return;
 
-
-function loadVazirmatnFont() {
-  if (document.getElementById('vazirmatn-font-face')) return;
-
-  // Use bundled font via extension URL → bypasses any site CSP completely
-  const fontUrl = chrome.runtime.getURL('fonts/Vazirmatn[wght].woff2');
-
+  // Bundled font via extension URL bypasses any site CSP.
+  const fontUrl = chrome.runtime.getURL(preset.file);
   const style = document.createElement('style');
-  style.id = 'vazirmatn-font-face';
+  style.id = preset.faceId;
   style.textContent = `
     @font-face {
-      font-family: 'Vazirmatn';
+      font-family: '${preset.family}';
       src: url('${fontUrl}') format('woff2');
       font-weight: 100 900;
       font-style: normal;
@@ -334,22 +397,35 @@ function loadVazirmatnFont() {
   (document.head || document.documentElement).appendChild(style);
 }
 
+function clearFont() {
+  if (!activeFont) return;
+  const preset = FONT_PRESETS[activeFont];
+  document.getElementById(preset.faceId)?.remove();
+  removeFontStyle(document, preset, new WeakSet());
+  activeFont = null;
+}
 
-function togglePageFont() {
-  if (isSiteDisabled) return fontToggled;
-  if (fontToggled) {
-    visitedContexts = new WeakSet(); // reset for fresh traversal
-    removeFontStyle(document);
-    fontToggled = false;
-    saveFontSetting(false);
+function applyFont(fontKey) {
+  const preset = FONT_PRESETS[fontKey];
+  if (!preset || activeFont === fontKey) return activeFont;
+  clearFont();
+  loadFontFace(preset);
+  injectFontStyle(document, preset, new WeakSet());
+  activeFont = fontKey;
+  return activeFont;
+}
+
+function togglePageFont(fontKey) {
+  if (isSiteDisabled) return activeFont;
+  if (!FONT_PRESETS[fontKey]) return activeFont;
+  if (activeFont === fontKey) {
+    clearFont();
+    saveFontSetting(null);
   } else {
-    loadVazirmatnFont();
-    visitedContexts = new WeakSet(); // reset for fresh traversal
-    injectFontStyle(document);
-    fontToggled = true;
-    saveFontSetting(true);
+    applyFont(fontKey);
+    saveFontSetting(fontKey);
   }
-  return fontToggled;
+  return activeFont;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -410,9 +486,15 @@ checkIfSiteDisabled((disabled) => {
 // ─────────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
-  if (request.action === 'toggleFont') {
-    const newState = togglePageFont();
-    sendResponse({ status: 'font toggled', enabled: newState });
+  if (request.action === 'toggleFont' || request.action === 'toggleEstedad') {
+    const fontKey = request.action === 'toggleEstedad' ? 'estedad' : 'vazirmatn';
+    const font = togglePageFont(fontKey);
+    sendResponse({ status: 'font toggled', activeFont: font, enabled: font === fontKey });
+    return false;
+
+  } else if (request.action === 'applyFont') {
+    if (!isSiteDisabled && FONT_PRESETS[request.font]) applyFont(request.font);
+    sendResponse({ activeFont });
     return false;
 
   } else if (request.action === 'toggleDirection') {
@@ -425,7 +507,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return false;
 
   } else if (request.action === 'getFontState') {
-    sendResponse({ enabled: fontToggled });
+    sendResponse({
+      activeFont,
+      enabled: activeFont === 'vazirmatn',
+      estedad: activeFont === 'estedad',
+    });
     return false;
 
   } else if (request.action === 'getSiteDisabledState') {

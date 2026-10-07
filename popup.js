@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   const toggleFontBtn     = document.getElementById('toggleFont');
+  const toggleEstedadBtn  = document.getElementById('toggleEstedad');
   const toggleDirBtn      = document.getElementById('toggleDirection');
   const siteDisabledCheck = document.getElementById('toggleSiteDisabled');
   const versionLabel      = document.getElementById('versionLabel');
@@ -8,8 +9,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const { version } = chrome.runtime.getManifest();
   versionLabel.textContent = `Auto RTL/LTR Switcher v${version}`;
 
-  function setFontActive(enabled) {
-    toggleFontBtn.classList.toggle('active', !!enabled);
+  function setFontActive(activeFont) {
+    toggleFontBtn.classList.toggle('active', activeFont === 'vazirmatn');
+    toggleEstedadBtn.classList.toggle('active', activeFont === 'estedad');
   }
 
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
@@ -19,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Restore font state
     chrome.tabs.sendMessage(tabId, { action: 'getFontState' }, (res) => {
       if (chrome.runtime.lastError) return;
-      if (res) setFontActive(res.enabled);
+      if (res) setFontActive(res.activeFont || (res.enabled ? 'vazirmatn' : null));
     });
 
     // Restore site-disabled state
@@ -31,7 +33,14 @@ document.addEventListener('DOMContentLoaded', function () {
     toggleFontBtn.addEventListener('click', () => {
       chrome.tabs.sendMessage(tabId, { action: 'toggleFont' }, (res) => {
         if (chrome.runtime.lastError) return;
-        if (res) setFontActive(res.enabled);
+        if (res) setFontActive(res.activeFont);
+      });
+    });
+
+    toggleEstedadBtn.addEventListener('click', () => {
+      chrome.tabs.sendMessage(tabId, { action: 'toggleEstedad' }, (res) => {
+        if (chrome.runtime.lastError) return;
+        if (res) setFontActive(res.activeFont);
       });
     });
 
