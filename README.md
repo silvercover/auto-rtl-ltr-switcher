@@ -47,6 +47,9 @@ Switch text direction automatically based on input language, toggle bundled Pers
 - **تغییر جهت کل صفحه (`Alt+Shift+D`):** برعکس کردن جهت کل صفحه (RTL/LTR) از طریق منوی پاپ‌آپ یا میانبر `Alt+Shift+D`.
 - **ویراستاری آفلاین متن فارسی (`Alt+Shift+V`):** اصلاح نیم‌فاصله‌ها، حروف عربی (`ي/ك/ة`)، اعداد و علائم نگارشی فارسی، کسره اضافه (`خانهٔ`) و فاصله‌های اضافی در کادر فعال (یا متن انتخاب‌شده) با محافظت از بلاک‌های کد، لینک‌ها، ایمیل‌ها و نسخه‌های نرم‌افزاری. قابل اجرا از طریق پاپ‌آپ، میانبر `Alt+Shift+V` یا منوی راست‌کلیک (در صورت فعال‌سازی در پاپ‌آپ). بر پایه [persian-writing](https://github.com/ali2000hos/persian-writing) (MIT).
 - **غیرفعال‌سازی برای هر سایت:** امکان خاموش کردن کامل افزونه روی سایت‌های دلخواه از منوی پاپ‌آپ (با نمایش نشانگر قرمز `✕` روی آیکون افزونه).
+- 
+<img width="800" height="603" alt="ویرایش فارسی" src="[https://github.com/user-attachments/assets/4b829579-d99b-4d90-900c-31ddeb3afe99](https://github.com/silvercover/auto-rtl-ltr-switcher/blob/main/screenshots/farsi_edit.gif)" />
+  
 
 ## نصب دستی افزونه
 - فایل فشرده کد منبع را استخراج کنید.
