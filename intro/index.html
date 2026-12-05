@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto RTL/LTR Switcher — افزونه تغییر جهت خودکار و ویراستاری فارسی</title>
+  <link rel="icon" type="image/png" href="../icon32.png">
+  <style>
+    @font-face {
+      font-family: 'Estedad';
+      src: url('../fonts/Estedad[wght].woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #e4e7ec;
+      --text: #1d242b;
+      --muted: #5e6873;
+      --accent: #2e7d32;
+      --accent-hover: #256628;
+      --accent-soft: #e8f5e9;
+      --radius: 14px;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Estedad', Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 40px 20px 56px;
+    }
+
+    /* ── Hero ──────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: 20px 0 32px;
+    }
+
+    .logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      margin-bottom: 14px;
+    }
+
+    .brand-en {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      direction: ltr;
+    }
+
+    .version-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      max-width: 600px;
+      margin: 0 auto 24px;
+      color: var(--muted);
+      font-size: 1.03rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: #cfd5dd;
+      background: #fafbfc;
+    }
+
+    .install-stat {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .install-stat strong { color: var(--text); }
+
+    /* ── Demo card ─────────────────────────────────── */
+    .demo-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin: 12px 0 36px;
+      box-shadow: 0 6px 24px rgba(16, 24, 40, 0.04);
+    }
+
+    .demo-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    /* ── Features grid ─────────────────────────────── */
+    .section-heading {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0 0 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    /* ── Screenshots showcase ──────────────────────── */
+    .showcase {
+      margin-bottom: 32px;
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(16, 24, 40, 0.03);
+    }
+
+    .shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid #eef0f3;
+    }
+
+    .shot-caption {
+      margin: 10px 4px 2px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .shot-card img.narrow {
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      direction: ltr;
+      white-space: nowrap;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* ── Highlights strip ──────────────────────────── */
+    .strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .strip strong { color: var(--text); }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--text);
+      background: #f1f3f5;
+      border: 1px solid #d7dce2;
+      border-radius: 5px;
+      direction: ltr;
+    }
+
+    /* ── Footer ────────────────────────────────────── */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px dotted #b7bec7;
+    }
+    footer a:hover { border-bottom-color: var(--text); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <img class="logo" src="../icon128.png" alt="Auto RTL/LTR Switcher Logo">
+      <div>
+        <span class="brand-en">
+          Auto RTL/LTR Switcher
+          <span class="version-pill" id="extVersion" hidden></span>
+        </span>
+      </div>
+      <h1>تغییر جهت خودکار متن و ویراستاری فارسی</h1>
+      <p class="subtitle">
+        افزونه‌ای سبک و کاملاً آفلاین برای مرورگر؛ جهت تایپ در کادرهای متنی و چت‌بات‌ها را خودکار تنظیم می‌کند، فونت صفحه را تغییر می‌دهد و متن فارسی را با یک کلیک ویراستاری می‌کند.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/auto-rtlltr-switcher/iagbjlddhajgidlfcdpocafilcabjfbi" target="_blank" rel="noopener">نصب در Chrome</a>
+        <a class="btn btn-secondary" href="https://addons.mozilla.org/en-US/firefox/addon/auto-rtl-ltr-switcher/" target="_blank" rel="noopener">نصب در Firefox</a>
+        <a class="btn btn-secondary" href="https://microsoftedge.microsoft.com/addons/detail/auto-rtlltr-switcher/mlgackcdenhmekdbabkdceibpojnoekm" target="_blank" rel="noopener">نصب در Edge</a>
+        <a class="btn btn-secondary" href="https://github.com/silvercover/auto-rtl-ltr-switcher" target="_blank" rel="noopener">سورس کد در GitHub</a>
+      </div>
+      <div class="install-stat">بیش از <strong>20 هزار</strong> نصب فعال</div>
+    </header>
+
+    <section class="demo-wrap" aria-label="پیش‌نمایش عملکرد افزونه">
+      <img src="../demo.gif" alt="نمایش عملکرد افزونه Auto RTL/LTR Switcher">
+    </section>
+
+    <section aria-labelledby="features-title">
+      <h2 class="section-heading" id="features-title">امکانات افزونه</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="card-head">
+            <h3>جهت خودکار تایپ</h3>
+            <span class="badge">خودکار</span>
+          </div>
+          <p>
+            با شروع تایپ در هر کادر متنی (<code>textarea</code>، <code>input</code> و ادیتورهایی مثل ChatGPT و Claude) جهت را بر اساس زبان به RTL یا LTR تغییر می‌دهد، در حالی که بلاک‌های کد چپ‌چین می‌مانند.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>تغییر فونت صفحه</h3>
+            <span class="badge">آفلاین</span>
+          </div>
+          <p>
+            فونت صفحه را به <strong>وزیرمتن (Vazirmatn)</strong> یا <strong>استعداد (Estedad)</strong> تغییر دهید. فونت‌ها داخل خود افزونه قرار دارند و انتخاب شما برای هر سایت ذخیره می‌شود.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>تغییر جهت کل صفحه</h3>
+            <span class="badge">Alt+Shift+D</span>
+          </div>
+          <p>
+            هر زمان که نیاز داشتید، با دکمه پاپ‌آپ یا میانبر <kbd>Alt+Shift+D</kbd> جهت کل صفحه را بین راست‌به‌چپ و چپ‌به‌راست برعکس کنید.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>ویراستاری متن فارسی</h3>
+            <span class="badge">Alt+Shift+V</span>
+          </div>
+          <p>
+            اصلاح نیم‌فاصله‌ها، حروف عربی (<code>ي/ك/ة</code>)، اعداد و علائم نگارشی فارسی، کسره اضافه (<code>خانهٔ</code>) و فاصله‌های اضافه با محافظت از کد، لینک و ایمیل؛ از پاپ‌آپ، میانبر یا منوی راست‌کلیک.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="showcase" aria-labelledby="showcase-title">
+      <h2 class="section-heading" id="showcase-title">تصاویر و عملکرد واقعی</h2>
+
+      <div class="shot-card">
+        <img src="../screenshots/farsi_edit.gif" alt="نمایش زنده ویراستاری آفلاین متن فارسی">
+        <p class="shot-caption"><strong>ویراستاری زنده متن فارسی:</strong> اصلاح خودکار نیم‌فاصله‌ها، کسره اضافه، اعداد و علائم نگارشی در کادر متنی با یک کلیک یا کلید <kbd>Alt+Shift+V</kbd>.</p>
+      </div>
+
+      <div class="shot-card">
+        <img src="../screenshots/before_after_persian_edit.jpg" alt="مقایسه قبل و بعد از ویراستاری متن فارسی">
+        <p class="shot-caption"><strong>قبل و بعد از ویراستاری:</strong> تبدیل حروف عربی به فارسی، اصلاح فاصله قبل از علائم، تبدیل گیومه و جداکننده هزارگان.</p>
+      </div>
+
+      <div class="shot-card">
+        <img src="../screenshots/option_panel.jpg" alt="اعمال فونت استعداد روی صفحه ویکی‌پدیا فارسی">
+        <p class="shot-caption"><strong>تغییر فونت صفحه:</strong> اعمال فونت استعداد (Estedad) روی ویکی‌پدیا فارسی به‌صورت کاملاً آفلاین.</p>
+      </div>
+
+      <div class="shot-card">
+        <img class="narrow" src="../screenshots/option_menu.jpg" alt="منوی پاپ‌آپ افزونه Auto RTL/LTR Switcher">
+        <p class="shot-caption"><strong>منوی دسترسی سریع:</strong> انتخاب فونت، برعکس کردن جهت صفحه، ویراستاری و تنظیم منوی راست‌کلیک.</p>
+      </div>
+    </section>
+
+    <section class="strip" aria-label="نکات کلیدی">
+      <div><strong>۱۰۰٪ آفلاین و خصوصی:</strong> بدون ارسال متن به هیچ سروری</div>
+      <div><strong>کنترل برای هر سایت:</strong> امکان غیرفعال‌سازی سریع در سایت‌های دلخواه</div>
+      <div><strong>منوی راست‌کلیک:</strong> افزودن اختیاری ویراستاری به منوی کلیک راست</div>
+    </section>
+
+    <footer>
+      ساخته شده توسط <a href="https://github.com/silvercover" target="_blank" rel="noopener">Hamed Takmil</a> با کمک هوش مصنوعی
+      · لایسنس <a href="https://github.com/silvercover/auto-rtl-ltr-switcher/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+      · فونت‌ها: <a href="https://github.com/rastikerdar/vazirmatn" target="_blank" rel="noopener">Vazirmatn</a> و <a href="https://github.com/aminabedi68/Estedad" target="_blank" rel="noopener">Estedad</a>
+      · ویراستاری بر پایه <a href="https://github.com/ali2000hos/persian-writing" target="_blank" rel="noopener">persian-writing</a>
+    </footer>
+  </main>
+
+  <script>
+    (async function loadLatestVersion() {
+      const el = document.getElementById('extVersion');
+      if (!el) return;
+
+      const show = (ver) => {
+        if (!ver) return;
+        const clean = String(ver).replace(/^v/i, '');
+        el.textContent = 'v' + clean;
+        el.hidden = false;
+      };
+
+      // 1. Try latest GitHub Release tag
+      try {
+        const res = await fetch('https://api.github.com/repos/silvercover/auto-rtl-ltr-switcher/releases/latest');
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.tag_name) { show(data.tag_name); return; }
+        }
+      } catch (_) {}
+
+      // 2. Fallback: read manifest.json from GitHub main branch (or local Pages root)
+      for (const url of [
+        'https://raw.githubusercontent.com/silvercover/auto-rtl-ltr-switcher/main/manifest.json',
+        '../manifest.json',
+      ]) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.version) { show(data.version); return; }
+          }
+        } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>
