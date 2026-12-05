@@ -4,74 +4,194 @@
   <meta charset="UTF-8">
   <title>Auto RTL/LTR Switcher</title>
   <style>
+    @font-face { font-family: 'PopupVazir';   src: url('fonts/Vazirmatn[wght].woff2') format('woff2'); }
+    @font-face { font-family: 'PopupEstedad'; src: url('fonts/Estedad[wght].woff2') format('woff2'); }
+
     * { box-sizing: border-box; }
+
+    :root {
+      --bg: #f2f3f5;
+      --card: #ffffff;
+      --border: #e3e5e8;
+      --text: #24272b;
+      --muted: #8a8f98;
+      --accent: #2e7d32;
+      --accent-bg: #e8f5e9;
+      --danger: #d32f2f;
+    }
 
     body {
       font-family: Tahoma, Arial, sans-serif;
       margin: 0;
       padding: 10px;
-      width: 230px;
-      background: #ebebeb;
-    }
-
-    h3 {
-      margin: 0 0 8px 2px;
+      width: 270px;
+      background: var(--bg);
+      color: var(--text);
       font-size: 13px;
-      font-weight: bold;
-      color: #333;
     }
 
-    button.row {
+    /* ── Section card ─────────────────────────────── */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 10px;
+      margin-bottom: 8px;
+      transition: opacity 0.2s;
+    }
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .section-title b {
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .section-title span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+    .note a,
+    .note a:visited {
+      color: #7a7f87;
+      text-decoration: none;
+      border-bottom: 1px dotted #b5b9c0;
+    }
+    .note a:hover {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* ── Info icon & popover ──────────────────────── */
+    .info-btn {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid #c2c6ce;
+      background: #f6f7f8;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: bold;
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 14px;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .info-btn:hover,
+    .info-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .info-box {
+      display: none;
+      margin-top: 6px;
+      margin-bottom: 6px;
+      padding: 8px 9px;
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .info-box.open { display: block; }
+    .info-box .en-line {
+      color: var(--muted);
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .info-box ul {
+      margin: 0;
+      padding: 0 14px 0 0;
+      direction: rtl;
+      text-align: right;
+      font-family: 'PopupVazir', Tahoma, sans-serif;
+    }
+    .info-box li { margin-bottom: 2px; }
+
+    /* Everything but the site switch dims when disabled */
+    body.site-disabled .section.dimmable {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* ── Buttons ──────────────────────────────────── */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 8px 12px;
-      background: #fff;
-      border: none;
-      border-radius: 5px;
-      margin-bottom: 5px;
-      cursor: pointer;
-      font-family: Tahoma, Arial, sans-serif;
-      font-size: 13px;
-      color: #333;
-      text-align: left;
+      padding: 7px 10px;
+      background: #f6f7f8;
+      border: 1px solid var(--border);
+      border-radius: 6px;
     }
+    .btn:hover { background: #eceef0; }
+    .hint { color: var(--muted); font-size: 11px; }
 
-    button.row:hover { background: #f5f5f5; }
-    button.row.active { background: #e8f5e9; }
-
-    button.row .hint {
-      color: #999;
-      font-size: 12px;
+    /* Font chooser: two side-by-side options */
+    .chips { display: flex; gap: 6px; }
+    .chip {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      padding: 6px 4px;
+      background: #f6f7f8;
+      border: 1px solid var(--border);
+      border-radius: 6px;
     }
+    .chip:hover { background: #eceef0; }
+    .chip .sample { font-size: 17px; line-height: 1.3; }
+    .chip .name   { font-size: 11px; color: var(--muted); }
+    #toggleFont .sample    { font-family: 'PopupVazir', Tahoma, sans-serif; }
+    #toggleEstedad .sample { font-family: 'PopupEstedad', Tahoma, sans-serif; }
+    .chip.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+    }
+    .chip.active .name { color: var(--accent); font-weight: bold; }
 
-    /* Disable toggle row — same visual weight as buttons above */
-    .toggle-row {
+    /* ── Switch rows ──────────────────────────────── */
+    .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
-      background: #fff;
-      border-radius: 5px;
-      margin-bottom: 5px;
-      font-size: 13px;
-      color: #333;
+      gap: 8px;
+      padding: 6px 2px 0;
+      margin-top: 6px;
+      border-top: 1px dashed var(--border);
     }
+    .switch-row.plain { border-top: none; margin-top: 0; padding-top: 0; }
+    .switch-row small { display: block; color: var(--muted); font-size: 11px; }
 
-    /* Switch */
-    .switch {
-      position: relative;
-      width: 36px;
-      height: 20px;
-      flex-shrink: 0;
-    }
+    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
     .switch input { display: none; }
-
     .slider {
-      position: absolute;
-      inset: 0;
-      background: #ccc;
+      position: absolute; inset: 0;
+      background: #c9ccd1;
       border-radius: 20px;
       cursor: pointer;
       transition: background 0.2s;
@@ -79,51 +199,99 @@
     .slider::before {
       content: '';
       position: absolute;
-      width: 14px;
-      height: 14px;
-      left: 3px;
-      top: 3px;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
       background: #fff;
       border-radius: 50%;
       transition: transform 0.2s;
     }
-
-    /* GREEN when active */
     input:checked + .slider { background: #4caf50; }
     input:checked + .slider::before { transform: translateX(16px); }
+    /* The "disable" switch is a warning, so it turns red */
+    .danger input:checked + .slider { background: var(--danger); }
 
+    /* ── Footer ───────────────────────────────────── */
     .footer {
       text-align: center;
       font-size: 11px;
-      color: #aaa;
-      margin-top: 4px;
+      color: #9a9ea6;
+      margin-top: 2px;
     }
+    .footer a { color: #7a7f87; text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <h3>Page Text Settings</h3>
 
-  <button class="row" id="toggleFont">
-    <span>Toggle Font</span>
-    <span class="hint">(Vazirmatn)</span>
-  </button>
+  <!-- 1 · FONT -->
+  <div class="section dimmable">
+    <div class="section-title"><b>Font</b></div>
+    <div class="chips">
+      <button class="chip" id="toggleFont">
+        <span class="sample">وزیرمتن</span>
+        <span class="name">Vazirmatn</span>
+      </button>
+      <button class="chip" id="toggleEstedad">
+        <span class="sample">استعداد</span>
+        <span class="name">Estedad</span>
+      </button>
+    </div>
+  </div>
 
-  <button class="row" id="toggleEstedad">
-    <span>Toggle Font</span>
-    <span class="hint">(Estedad)</span>
-  </button>
+  <!-- 2 · DIRECTION -->
+  <div class="section dimmable">
+    <div class="section-title"><b>Direction</b></div>
+    <button class="btn" id="toggleDirection">
+      <span>Flip page RTL / LTR</span>
+      <span class="hint">Alt+Shift+D</span>
+    </button>
+    <div class="note">Flips the page direction</div>
+  </div>
 
-  <button class="row" id="toggleDirection">
-    <span>Toggle Direction</span>
-    <span class="hint">(Alt+Shift+D)</span>
-  </button>
+  <!-- 3 · PERSIAN EDITING -->
+  <div class="section dimmable">
+    <div class="section-title">
+      <b>Persian editing</b>
+      <button class="info-btn" id="persianInfoBtn" type="button" title="About Persian editing" aria-label="About Persian editing">?</button>
+    </div>
+    <div class="info-box" id="persianInfoBox">
+      <div class="en-line">Offline Persian text cleanup tool (for Persian speakers).</div>
+      <ul>
+        <li>اصلاح نیم‌فاصله‌ها (می‌روم، کتاب‌ها، خانه‌ام)</li>
+        <li>تبدیل حروف عربی (ي، ك، ة) به فارسی</li>
+        <li>فارسی‌سازی اعداد، علائم نگارشی و کسره اضافه (خانهٔ)</li>
+        <li>حذف فاصله‌های اضافه با حفظ کد، لینک و ایمیل</li>
+      </ul>
+    </div>
+    <button class="btn" id="cleanupPersian">
+      <span>Clean Persian text</span>
+      <span class="hint" id="cleanupHint">Alt+Shift+V</span>
+    </button>
+    <div class="switch-row">
+      <div>
+        Add to right-click menu
+        <small>Cleans the focused text box</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggleContextMenu">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="note">Powered by <a href="https://github.com/ali2000hos/persian-writing" target="_blank" rel="noopener">persian-writing</a></div>
+  </div>
 
-  <div class="toggle-row">
-    <span>Disable on this site</span>
-    <label class="switch">
-      <input type="checkbox" id="toggleSiteDisabled">
-      <span class="slider"></span>
-    </label>
+  <!-- 4 · SITE SWITCH (always usable) -->
+  <div class="section danger">
+    <div class="switch-row plain">
+      <div>
+        Disable on this site
+        <small>Turns off all features here</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggleSiteDisabled">
+        <span class="slider"></span>
+      </label>
+    </div>
   </div>
 
   <div class="footer" id="versionLabel">Auto RTL/LTR Switcher</div>

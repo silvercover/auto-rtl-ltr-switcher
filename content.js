@@ -445,9 +445,23 @@ function togglePageDirection() {
 }
 
 // ─────────────────────────────────────────────────────────────
+// FEATURE 5 — Offline Persian text cleanup (persian-writing)
+// ─────────────────────────────────────────────────────────────
+// The DOM logic lives in persian_cleanup.js so background.js / popup.js can
+// inject it directly into tabs whose content script is stale (opened before
+// the extension was reloaded).
+function cleanupFocusedEditor() {
+  if (isSiteDisabled) return { status: 'disabled', changed: false };
+  if (!window.PersianCleanup?.cleanupActiveEditor) return { status: 'unavailable', changed: false };
+  lastCleanupTime = Date.now();
+  return window.PersianCleanup.cleanupActiveEditor();
+}
+
+// ─────────────────────────────────────────────────────────────
 // FEATURE 2 — Language-independent shortcut
 // ─────────────────────────────────────────────────────────────
 let lastDirectionToggleTime = 0;
+let lastCleanupTime = 0;
 
 document.addEventListener('keydown', (e) => {
   if (e.altKey && e.shiftKey && e.code === 'KeyD') {
@@ -456,6 +470,12 @@ document.addEventListener('keydown', (e) => {
       lastDirectionToggleTime = now;
       e.preventDefault();
       togglePageDirection();
+    }
+  } else if (e.altKey && e.shiftKey && e.code === 'KeyV') {
+    const now = Date.now();
+    if (now - lastCleanupTime > 300) {
+      e.preventDefault();
+      cleanupFocusedEditor();
     }
   }
 }, true);
@@ -524,6 +544,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   } else if (request.action === 'getSiteDisabledState') {
     sendResponse({ isDisabled: isSiteDisabled });
+    return false;
+
+  } else if (request.action === 'cleanupPersian') {
+    sendResponse(cleanupFocusedEditor());
     return false;
 
   } else if (request.action === 'toggleSiteDisabled') {

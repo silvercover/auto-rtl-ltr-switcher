@@ -19,3 +19,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Third-Party Notices & Licenses:
+
+1. Vazirmatn Font (fonts/Vazirmatn[wght].woff2)
+   - Designer / Author: Saber Rastikerdar
+   - Repository: https://github.com/rastikerdar/vazirmatn
+   - License: SIL Open Font License, Version 1.1 (OFL-1.1)
+
+2. Estedad Font (fonts/Estedad[wght].woff2)
+   - Designer / Author: Amin Abedi
+   - Repository: https://github.com/aminabedi68/Estedad
+   - License: SIL Open Font License, Version 1.1 (OFL-1.1)
+
+3. Persian Text Cleanup Logic (persian_cleanup.js)
+   - Ported from: https://github.com/ali2000hos/persian-writing
+   - License: MIT License
