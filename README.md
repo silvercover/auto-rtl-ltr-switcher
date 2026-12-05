@@ -48,7 +48,7 @@ Switch text direction automatically based on input language, toggle bundled Pers
 - **ویراستاری آفلاین متن فارسی (`Alt+Shift+V`):** اصلاح نیم‌فاصله‌ها، حروف عربی (`ي/ك/ة`)، اعداد و علائم نگارشی فارسی، کسره اضافه (`خانهٔ`) و فاصله‌های اضافی در کادر فعال (یا متن انتخاب‌شده) با محافظت از بلاک‌های کد، لینک‌ها، ایمیل‌ها و نسخه‌های نرم‌افزاری. قابل اجرا از طریق پاپ‌آپ، میانبر `Alt+Shift+V` یا منوی راست‌کلیک (در صورت فعال‌سازی در پاپ‌آپ). بر پایه [persian-writing](https://github.com/ali2000hos/persian-writing) (MIT).
 - **غیرفعال‌سازی برای هر سایت:** امکان خاموش کردن کامل افزونه روی سایت‌های دلخواه از منوی پاپ‌آپ (با نمایش نشانگر قرمز `✕` روی آیکون افزونه).
 - 
-<img width="800" height="603" alt="ویرایش فارسی" src="[https://github.com/silvercover/auto-rtl-ltr-switcher/blob/main/screenshots/farsi_edit.gif?raw=true]" />
+<img width="800" height="603" alt="ویرایش فارسی" src="screenshots/farsi_edit.gif" />
   
 
 ## نصب دستی افزونه
