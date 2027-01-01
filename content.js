@@ -26,7 +26,8 @@ function injectRTLProtectionStyles() {
     body[dir="rtl"] blockquote, body[dir="rtl"] figcaption,
     body[dir="rtl"] label, body[dir="rtl"] a {
       text-align: right !important;
-      direction: rtl !important;  
+      direction: rtl !important;
+      unicode-bidi: isolate !important;
     }
 
     /* ── Rule 3: protect pre/code — LAST, always wins everything above ── */
